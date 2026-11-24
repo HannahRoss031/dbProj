@@ -1,0 +1,13 @@
+CREATE TABLE IF NOT EXISTS users (
+    userId INT AUTO_INCREMENT PRIMARY KEY,
+    username VARCHAR(80) NOT NULL UNIQUE,
+    password VARCHAR(255) NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS userFranchHist (
+    userId INT NOT NULL,
+    historyId INT AUTO_INCREMENT PRIMARY KEY,
+    franchId INT NOT NULL,
+    selectTime DATETIME NOT NULL,
+    FOREIGN KEY (userId) REFERENCES users(userId)
+);

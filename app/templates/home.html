@@ -7,5 +7,52 @@
 </head>
 <body>
     <h1>Welcome to the Home Page</h1>
+    <p>Hello, {{ current_user.username }}!</p>
+
+    <button type="button" id="load-franchises-btn">Load Franchises</button>
+
+    <div id="franchise-dropdown-wrap" style="display: none;">
+        <label for="franchise-select">Choose a franchise:</label>
+        <select id="franchise-select" name="franchID"></select>
+    </div>
+    <script>
+    document.getElementById("load-franchises-btn").addEventListener("click", async () => {
+        const res = await fetch("{{ url_for('api_franchises') }}"); 
+        //url = /api/franchises
+        const franchises = await res.json();
+
+        const select = document.getElementById("franchise-select");
+        select.innerHTML = "";
+
+        for (const f of franchises) {
+        const opt = document.createElement("option");
+        opt.value = f.franchID;
+        opt.textContent = f.franchName;
+        select.appendChild(opt);
+        }
+
+        document.getElementById("franchise-dropdown-wrap").style.display = "block";
+    });
+    </script>
+    <button type="button" id="pick-random-person-btn">Pick Random Person</button>
+    <div id="random-person-wrap" style="display: none;">
+        <p id="random-person-info"></p>
+    </div>
+    <script>
+    document.getElementById("pick-random-person-btn").addEventListener("click", async () => {
+        const franchID = document.getElementById("franchise-select").value;
+        if (!franchID) {
+            alert("Please load and select a franchise first.");
+            return;
+        }
+        const res = await fetch("{{ url_for('api_random_person', franch_id='FRANCH_ID') }}".replace("FRANCH_ID", franchID));
+        const person = await res.json();
+
+        const info = document.getElementById("random-person-info");
+        info.textContent = `ID: ${person.id}, Role: ${person.role_hint}, Name: ${person.nameFirst} ${person.nameLast}`;
+        document.getElementById("random-person-wrap").style.display = "block";
+    });
+    </script>
 </body>
+
 </html>
