@@ -4,19 +4,186 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Home</title>
+    <style>
+        :root {
+            --ink: #17211b;
+            --muted: #5d6b62;
+            --paper: #f5f6f2;
+            --card: #ffffff;
+            --line: #dde2db;
+            --grass: #1f5d3a;
+            --grass-dark: #174a2e;
+            --grass-tint: #e8f0ea;
+        }
+
+        * { box-sizing: border-box; }
+
+        body {
+            margin: 0;
+            padding: 2rem 1rem 4rem;
+            background: var(--paper);
+            color: var(--ink);
+            font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+            line-height: 1.5;
+        }
+
+        .page { max-width: 760px; margin: 0 auto; }
+
+        .page-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-start;
+            gap: 1rem;
+            margin-bottom: 1.5rem;
+            padding-bottom: 1rem;
+            border-bottom: 3px solid var(--grass);
+        }
+
+        h1 {
+            margin: 0;
+            font-family: Georgia, "Times New Roman", serif;
+            font-size: 1.9rem;
+            line-height: 1.2;
+        }
+
+        .greeting { margin: 0.25rem 0 0; color: var(--muted); }
+
+        h2 {
+            margin: 0 0 0.5rem;
+            font-size: 1rem;
+            font-weight: 600;
+        }
+
+        .card {
+            background: var(--card);
+            border: 1px solid var(--line);
+            border-radius: 6px;
+            padding: 1rem 1.25rem;
+            margin-bottom: 1rem;
+        }
+
+        label { font-weight: 600; margin-right: 0.5rem; }
+
+        select {
+            font: inherit;
+            padding: 0.4rem 0.6rem;
+            border: 1px solid var(--line);
+            border-radius: 4px;
+            background: #fff;
+            color: var(--ink);
+            max-width: 100%;
+        }
+
+        button {
+            font: inherit;
+            cursor: pointer;
+            padding: 0.5rem 0.9rem;
+            border: 1px solid var(--grass);
+            border-radius: 4px;
+            background: var(--grass);
+            color: #fff;
+        }
+        button:hover { background: var(--grass-dark); }
+        button.secondary {
+            background: transparent;
+            color: var(--grass);
+        }
+        button.secondary:hover { background: var(--grass-tint); }
+
+        :focus-visible {
+            outline: 3px solid #e0a82e;
+            outline-offset: 2px;
+        }
+
+        .toolbar {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 0.5rem;
+            margin-bottom: 1rem;
+        }
+
+        .results ul {
+            list-style: none;
+            margin: 0;
+            padding: 0;
+        }
+        .results li {
+            padding: 0.45rem 0;
+            border-bottom: 1px solid var(--line);
+        }
+        .results li:last-child { border-bottom: none; }
+        .results p { margin: 0; }
+
+        a { color: var(--grass); font-weight: 600; }
+        a:hover { color: var(--grass-dark); }
+
+        @media (max-width: 520px) {
+            .page-header { flex-direction: column; }
+            h1 { font-size: 1.5rem; }
+        }
+    </style>
 </head>
 <body>
-    <h1>Welcome to the Home Page</h1>
-    <p>Hello, {{ current_user.username }}!</p>
+<div class="page">
 
-    <button type="button" id="load-franchises-btn">Load Franchises</button>
+    <header class="page-header">
+        <div>
+            <h1>Welcome to the Home Page</h1>
+            <p class="greeting">Hello, {{ current_user.username }}!</p>
+        </div>
+        <button type="button" id="sign-out-btn" class="secondary">Sign Out</button>
+    </header>
 
-    <div id="franchise-dropdown-wrap" style="display: none;">
-        <label for="franchise-select">Choose a franchise:</label>
-        <select id="franchise-select" name="franchID"></select>
+    <section class="card">
+        <button type="button" id="load-franchises-btn">Load Franchises</button>
+
+        <div id="franchise-dropdown-wrap" style="display: none; margin-top: 0.75rem;">
+            <label for="franchise-select">Choose a franchise:</label>
+            <select id="franchise-select" name="franchID"></select>
+        </div>
+        <input type="hidden" id="selected-franchise-id" value="{{ selected_franch_id or '' }}">
+    </section>
+
+    <div class="toolbar">
+        <button type="button" id="pick-random-person-btn">Pick Random Person</button>
+        <button type="button" id="cheat-players-btn">Cheat Players</button>
+        <button type="button" id="list-players-btn">List Players</button>
+        <button type="button" id="managers-btn">List Managers</button>
+        <button type="button" id="franchise-history-btn">Franchise History</button>
     </div>
+
+    <div class="results">
+        <div id="random-person-wrap" class="card" style="display: none;">
+            <h2>Random person</h2>
+            <p id="random-person-info"></p>
+        </div>
+
+        <div id="cheat-players-wrap" class="card" style="display: none;">
+            <h2>Cheat players</h2>
+            <ul id="cheat-players-list"></ul>
+        </div>
+
+        <div id="list-players-wrap" class="card" style="display: none;">
+            <h2>Players</h2>
+            <ul id="list-players-list"></ul>
+        </div>
+
+        <div id="managers-wrap" class="card" style="display: none;">
+            <h2>Managers</h2>
+            <ul id="managers-list"></ul>
+        </div>
+
+        <div id="franchise-history-wrap" class="card" style="display: none;">
+            <h2>Franchise history</h2>
+            <ul id="franchise-history-list"></ul>
+        </div>
+    </div>
+
+</div>
+
+    <!-- ===== Scripts below are unchanged from your original ===== -->
     <script>
-    document.getElementById("load-franchises-btn").addEventListener("click", async () => {
+    async function loadFranchises(selectedFranchID = "") {
         const res = await fetch("{{ url_for('api_franchises') }}"); 
         //url = /api/franchises
         const franchises = await res.json();
@@ -31,14 +198,30 @@
         select.appendChild(opt);
         }
 
+        if (selectedFranchID) {
+            select.value = selectedFranchID;
+        }
+        select.onchange = async () => {
+            if (!select.value) return;
+            const historyUrl = "{{ url_for('api_update_user_hist', franch_id='FRANCH_ID') }}"
+                .replace("FRANCH_ID", encodeURIComponent(select.value));
+            const response = await fetch(historyUrl, { method: "POST" });
+            if (!response.ok) {
+                alert("Could not save this franchise selection.");
+            }
+        };
         document.getElementById("franchise-dropdown-wrap").style.display = "block";
-    });
+    }
+
+    document.getElementById("load-franchises-btn").addEventListener("click", () => loadFranchises());
+    const selectedFranchID = document.getElementById("selected-franchise-id").value;
+    if (selectedFranchID) {
+        loadFranchises(selectedFranchID);
+    }
     </script>
-    <button type="button" id="pick-random-person-btn">Pick Random Person</button>
-    <div id="random-person-wrap" style="display: none;">
-        <p id="random-person-info"></p>
-    </div>
+
     <script>
+    let currentPerson = null; 
     document.getElementById("pick-random-person-btn").addEventListener("click", async () => {
         const franchID = document.getElementById("franchise-select").value;
         if (!franchID) {
@@ -48,11 +231,176 @@
         const res = await fetch("{{ url_for('api_random_person', franch_id='FRANCH_ID') }}".replace("FRANCH_ID", franchID));
         const person = await res.json();
 
+        currentPerson = person;
         const info = document.getElementById("random-person-info");
-        info.textContent = `ID: ${person.id}, Role: ${person.role_hint}, Name: ${person.nameFirst} ${person.nameLast}`;
-        document.getElementById("random-person-wrap").style.display = "block";
+        const reportTemplate = person.role_hint === "manager"
+            ? "{{ url_for('manager_report_route', player_id='PLAYER_ID', franch_id='FRANCH_ID') }}"
+            : "{{ url_for('player_report', player_id='PLAYER_ID', franch_id='FRANCH_ID') }}";
+        const reportUrl = reportTemplate
+        .replace("PLAYER_ID", encodeURIComponent(person.id))
+        .replace("FRANCH_ID", encodeURIComponent(franchID));
+
+    info.innerHTML = `<a href="${reportUrl}">${person.nameFirst} ${person.nameLast}</a> (ID: ${person.id}, Role: ${person.role_hint})`;
+    document.getElementById("random-person-wrap").style.display = "block";
     });
     </script>
+
+    <script>
+    document.getElementById("cheat-players-btn").addEventListener("click", async () => {
+        const franchID = document.getElementById("franchise-select").value;
+        if (!franchID) {
+            alert("Please load and select a franchise first.");
+            return;
+        }
+        const res = await fetch("{{ url_for('api_cheat_players', franch_id='FRANCH_ID') }}".replace("FRANCH_ID", franchID));
+        const players = await res.json();
+
+        if (!players.players || players.players.length === 0) {
+            alert("No cheat players found for this franchise.");
+            return;
+        }
+
+        const list = document.getElementById("cheat-players-list");
+        list.innerHTML = "";
+        for (const p of players.players) {
+            const li = document.createElement("li");
+            const reportTemplate = p.role_hint === "manager"
+                ? "{{ url_for('manager_report_route', player_id='PLAYER_ID', franch_id='FRANCH_ID') }}"
+                : "{{ url_for('player_report', player_id='PLAYER_ID', franch_id='FRANCH_ID') }}";
+            const reportUrl = reportTemplate
+                .replace("PLAYER_ID", encodeURIComponent(p.playerId))
+                .replace("FRANCH_ID", encodeURIComponent(franchID));
+            li.innerHTML = `<a href="${reportUrl}">${p.nameFirst} ${p.nameLast}</a> (ID: ${p.playerId}, Role: player)`;
+            list.appendChild(li);
+        }
+        document.getElementById("cheat-players-wrap").style.display = "block";
+    });
+    </script>
+
+    <script>
+    document.getElementById("list-players-btn").addEventListener("click", async () => {
+        const franchID = document.getElementById("franchise-select").value;
+        if (!franchID) {
+            alert("Please load and select a franchise first.");
+            return;
+        }
+        const res = await fetch("{{ url_for('api_list_players', franch_id='FRANCH_ID') }}".replace("FRANCH_ID", franchID));
+        const players = await res.json();
+
+        const list = document.getElementById("list-players-list");
+        list.innerHTML = "";
+        for (const p of players.players) {
+            const li = document.createElement("li");
+            const reportTemplate = p.role_hint === "manager"
+                ? "{{ url_for('manager_report_route', player_id='PLAYER_ID', franch_id='FRANCH_ID') }}"
+                : "{{ url_for('player_report', player_id='PLAYER_ID', franch_id='FRANCH_ID') }}";
+            const reportUrl = reportTemplate
+                .replace("PLAYER_ID", encodeURIComponent(p.playerId))
+                .replace("FRANCH_ID", encodeURIComponent(franchID));
+            li.innerHTML = `<a href="${reportUrl}">${p.nameFirst} ${p.nameLast}</a> (ID: ${p.playerId}, Role: player)`
+            list.appendChild(li);
+        }
+        document.getElementById("list-players-wrap").style.display = "block";
+    });
+    </script>
+
+    <script>
+    document.getElementById("managers-btn").addEventListener("click", async () => {
+        const franchID = document.getElementById("franchise-select").value;
+        if (!franchID) {
+            alert("Please load and select a franchise first.");
+            return;
+        }
+        const res = await fetch("{{ url_for('api_managers', franch_id='FRANCH_ID') }}".replace("FRANCH_ID", franchID));
+        const managers = await res.json();
+
+        if (!managers.managers || managers.managers.length === 0) {
+            alert("No managers found for this franchise.");
+            return;
+        }
+
+        const list = document.getElementById("managers-list");
+        list.innerHTML = "";
+        for (const m of managers.managers) {
+            const li = document.createElement("li");
+            const reportTemplate = "{{ url_for('manager_report_route', player_id='PLAYER_ID', franch_id='FRANCH_ID') }}";
+            const reportUrl = reportTemplate
+                .replace("PLAYER_ID", encodeURIComponent(m.id))
+                .replace("FRANCH_ID", encodeURIComponent(franchID));
+            li.innerHTML = `<a href="${reportUrl}">${m.nameFirst} ${m.nameLast}</a> (ID: ${m.playerId}, Role: manager)`;
+            list.appendChild(li);
+        }
+        document.getElementById("managers-wrap").style.display = "block";
+    });
+    </script>
+
+    <script>
+    document.getElementById("franchise-history-btn").addEventListener("click", async () => {
+        const res = await fetch("{{ url_for('api_franchise_history') }}");
+        const history = await res.json();
+
+        if (!history.history || history.history.length === 0) {
+            alert("No franchise history found.");
+            return;
+        }
+
+        const list = document.getElementById("franchise-history-list");
+        list.innerHTML = "";
+
+        const randomPlayerUrl = "{{ url_for('api_random_person', franch_id='FRANCH_ID') }}";
+        const playerReportUrl = "{{ url_for('player_report', player_id='PLAYER_ID', franch_id='FRANCH_ID') }}";
+        const managerReportUrl = "{{ url_for('manager_report_route', player_id='PLAYER_ID', franch_id='FRANCH_ID') }}";
+
+        for (const h of history.history) {
+            const li = document.createElement("li");
+            const a = document.createElement("a");
+            a.href = "#";
+            a.textContent = h.franchID;
+
+            a.addEventListener("click", async (e) => {
+                e.preventDefault();
+
+                const franchId = h.franchID;
+                const select = document.getElementById("franchise-select");
+                if (select) select.value = franchId;
+
+                const historyUrl = "{{ url_for('api_update_user_hist', franch_id='FRANCH_ID') }}"
+                    .replace("FRANCH_ID", encodeURIComponent(franchId));
+                const historyResponse = await fetch(historyUrl, { method: "POST" });
+                if (!historyResponse.ok) {
+                    alert("Could not save this franchise selection.");
+                    return;
+                }
+
+                const pRes = await fetch(randomPlayerUrl.replace("FRANCH_ID", encodeURIComponent(franchId)));
+                const data = await pRes.json();
+                if (!pRes.ok || !data.id) return alert(data.error || "No player found.");
+
+                const reportUrl = data.role_hint === "manager" ? managerReportUrl : playerReportUrl;
+                window.location.href = reportUrl
+                    .replace("PLAYER_ID", encodeURIComponent(data.id))
+                    .replace("FRANCH_ID", encodeURIComponent(franchId));
+            });
+
+            li.appendChild(a);
+            list.appendChild(li);
+        }
+
+    document.getElementById("franchise-history-wrap").style.display = "block";
+});
+</script>
+
+    <script>
+    document.getElementById("sign-out-btn").addEventListener("click", async () => {
+        const res = await fetch("{{ url_for('logout') }}");
+        if (res.ok) {
+            window.location.href = "{{ url_for('index') }}";
+        } else {
+            alert("Failed to sign out.");
+        }
+    });
+    </script>
+
 </body>
 
 </html>

@@ -1,11 +1,12 @@
-from flask import render_template, redirect, url_for, flash, request
+from flask import abort, render_template, redirect, url_for, flash, request
 from flask_login import current_user, login_user, logout_user, login_required
 from werkzeug.security import generate_password_hash, check_password_hash
 import sqlalchemy as sa
 from app import app, db
 from app.models import User
 from flask import jsonify
-from app.queries import get_all_franchises, pick_random_person, update_user_hist_table
+from app.queries import get_all_franchises, pick_random_person, update_user_hist_table, build_player_report, manager_report, hall_of_fame, list_positions
+from app.queries import cheat_players, list_players, managers, franchise_history
 
 
 @app.route('/', methods=['GET', 'POST'])
@@ -49,7 +50,21 @@ def index():
 @app.route('/home')
 @login_required
 def home():
-    return render_template('home.html')
+    selected_franch_id = request.args.get("franch_id")
+    franchises = get_all_franchises()
+    valid_franchise_ids = {franchise["franchID"] for franchise in franchises}
+    if selected_franch_id not in valid_franchise_ids:
+        selected_franch_id = None
+    return render_template(
+        'home.html',
+        selected_franch_id=selected_franch_id,
+    )
+
+@app.route('/logout')
+@login_required
+def logout():
+    logout_user()
+    return redirect(url_for('index'))
 
 
 @app.route('/register', methods=['GET', 'POST'])
@@ -74,7 +89,7 @@ def register():
             flash("That username is already taken. Try another.")
             return redirect(url_for("register"))
 
-        hashed_pw = generate_password_hash(password_input)
+        hashed_pw = generate_password_hash(password_input) # hash the password before storing it in the database
         db.session.execute(
             sa.text(
                 "INSERT INTO users (username, password) "
@@ -99,15 +114,78 @@ def api_franchises():
 @app.route("/api/random-person/<franch_id>")
 @login_required
 def api_random_person(franch_id):
-    update_user_hist_table(int(current_user.get_id()), franch_id)
     person = pick_random_person(franch_id)
     if not person:
         return jsonify({"error": "No qualifying player or manager found."}), 404
     return jsonify(person)
 
 # For updating user history for a franchise (HOME PAGE)
-@app.route("/api/update-user-hist/<franch_id>")
+@app.route("/api/update-user-hist/<franch_id>", methods=["POST"])
 @login_required
 def api_update_user_hist(franch_id):
+    franchise = db.session.execute(
+        sa.text("SELECT 1 FROM franchises WHERE franchID = :franch_id"),
+        {"franch_id": franch_id},
+    ).first()
+    if not franchise:
+        return jsonify({"error": "Unknown franchise."}), 404
     update_user_hist_table(int(current_user.get_id()), franch_id)
     return jsonify({"message": "User history updated successfully."})
+
+@app.route("/api/positions/<player_id>/<franch_id>")
+@login_required
+def api_positions(player_id, franch_id):
+    positions = list_positions(player_id, franch_id)
+    return jsonify({"positions": positions})
+
+@app.route("/api/hall-of-fame/<player_id>")
+@login_required
+def api_hall_of_fame(player_id):
+    details = hall_of_fame(player_id)
+    is_inducted = any(row["inducted"] == "Y" for row in details)
+    return jsonify({"is_hall_of_fame": is_inducted, "details": details})
+
+@app.route("/player/<player_id>/<franch_id>")
+@login_required
+def player_report(player_id, franch_id):
+    report = build_player_report(player_id, franch_id)
+    if not report:
+        abort(404)
+    return render_template("playerReport.html", 
+        report=report, 
+        player={"nameFirst": report["nameFirst"], "nameLast": report["nameLast"]})
+
+@app.route("/manager/<player_id>/<franch_id>")
+@login_required
+def manager_report_route(player_id, franch_id):
+    report = manager_report(player_id, franch_id)
+    if not report:
+        abort(404)
+    return render_template("managerReport.html", 
+        report=report, 
+        manager={"nameFirst": report["nameFirst"], "nameLast": report["nameLast"]})
+
+@app.route("/api/cheat-players/<franch_id>")
+@login_required
+def api_cheat_players(franch_id):
+    players = cheat_players(franch_id)
+    return jsonify({"players": players})
+
+@app.route("/api/list-players/<franch_id>")
+@login_required
+def api_list_players(franch_id):
+    players = list_players(franch_id)
+    return jsonify({"players": players})
+
+@app.route("/api/managers/<franch_id>")
+@login_required
+def api_managers(franch_id):
+    managers_list = managers(franch_id)
+    return jsonify({"managers": managers_list})
+
+@app.route("/api/franchise-history")
+@login_required
+def api_franchise_history():
+    user_id = int(current_user.get_id())
+    history = franchise_history(user_id)
+    return jsonify({"history": history})

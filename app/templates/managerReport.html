@@ -1,0 +1,30 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>{{ report.nameFirst }} {{ report.nameLast }} - Manager Report</title>
+</head>
+<body>
+  <h1>{{ report.nameFirst }} {{ report.nameLast }} ({{ report.playerId }})</h1>
+  <p>Franchise: <strong>{{ report.franchName }}</strong></p>
+
+  <h2>Franchise Seasons &amp; Games</h2>
+  <p>Seasons managed with {{ report.franchName }}: {{ report.franch_seasons }}</p>
+
+  <h2>Total Career Seasons Managed</h2>
+  <p>Total seasons managed in baseball: {{ report.total_seasons }}</p>
+
+  <h2>Post-Season Series Appearances ({{ report.franchName }})</h2>
+  {% if report.post_season_series %}
+    <ul>
+      {% for series in report.post_season_series %}
+        <li>{{ series.post_season_year }} (Round: {{ series.post_season_round }})</li>
+      {% endfor %}
+    </ul>
+  {% else %}
+    <p>No post-season series appearances recorded for this franchise.</p>
+  {% endif %}
+
+  <p><a href="{{ url_for('home', franch_id=report.franchID) }}">Back to Home</a></p>
+</body>
+</html>

@@ -4,10 +4,114 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Login</title>
+    <style>
+        :root {
+            --ink: #17211b;
+            --muted: #5d6b62;
+            --paper: #f5f6f2;
+            --card: #ffffff;
+            --line: #dde2db;
+            --grass: #1f5d3a;
+            --grass-dark: #174a2e;
+            --grass-tint: #e8f0ea;
+        }
+
+        * { box-sizing: border-box; }
+
+        body {
+            margin: 0;
+            padding: 2rem 1rem 4rem;
+            background: var(--paper);
+            color: var(--ink);
+            font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+            line-height: 1.5;
+        }
+
+        .page { max-width: 420px; margin: 0 auto; }
+
+        h1 {
+            margin: 0 0 1.5rem;
+            padding-bottom: 1rem;
+            border-bottom: 3px solid var(--grass);
+            font-family: Georgia, "Times New Roman", serif;
+            font-size: 1.9rem;
+            line-height: 1.2;
+        }
+
+        .card {
+            background: var(--card);
+            border: 1px solid var(--line);
+            border-radius: 6px;
+            padding: 1.25rem;
+            margin-bottom: 1rem;
+        }
+
+        label {
+            display: block;
+            margin-bottom: 0.25rem;
+            font-weight: 600;
+        }
+
+        input {
+            display: block;
+            width: 100%;
+            margin-bottom: 1rem;
+            padding: 0.5rem 0.6rem;
+            font: inherit;
+            border: 1px solid var(--line);
+            border-radius: 4px;
+            background: #fff;
+            color: var(--ink);
+        }
+
+        button {
+            font: inherit;
+            cursor: pointer;
+            width: 100%;
+            padding: 0.55rem 0.9rem;
+            border: 1px solid var(--grass);
+            border-radius: 4px;
+            background: var(--grass);
+            color: #fff;
+        }
+        button:hover { background: var(--grass-dark); }
+
+        :focus-visible {
+            outline: 3px solid #e0a82e;
+            outline-offset: 2px;
+        }
+
+        a { color: var(--grass); font-weight: 600; }
+        a:hover { color: var(--grass-dark); }
+
+        .alt { color: var(--muted); }
+
+        .messages {
+            list-style: none;
+            margin: 0 0 1rem;
+            padding: 0.75rem 1rem;
+            background: var(--grass-tint);
+            border-left: 4px solid var(--grass);
+            border-radius: 4px;
+        }
+        .messages li + li { margin-top: 0.25rem; }
+    </style>
 </head>
 <body>
+<div class="page">
     <h1>Login Page</h1>
-    <form method="POST">
+
+    {% with messages = get_flashed_messages() %}
+    {% if messages %}
+    <ul class="messages">
+      {% for message in messages %}
+        <li>{{ message }}</li>
+      {% endfor %}
+    </ul>
+    {% endif %}
+    {% endwith %}
+
+    <form method="POST" class="card">
         <label for="username">Username</label>
         <input id="username" name="username" type="text" required>
 
@@ -16,15 +120,7 @@
 
         <button type="submit">Log In</button>
     </form>
-    <p>New here? <a href="{{ url_for('register') }}">Register</a></p>
-    {% with messages = get_flashed_messages() %}
-    {% if messages %}
-    <ul>
-      {% for message in messages %}
-        <li>{{ message }}</li>
-      {% endfor %}
-    </ul>
-    {% endif %}
-    {% endwith %}
+    <p class="alt">New here? <a href="{{ url_for('register') }}">Register</a></p>
+</div>
 </body>
 </html>

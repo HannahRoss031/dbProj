@@ -1,0 +1,52 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>{{ report.nameFirst }} {{ report.nameLast }} - Player Report</title>
+</head>
+<body>
+  <h1>{{ report.nameFirst }} {{ report.nameLast }} ({{ report.playerId }})</h1>
+  <p>Franchise: <strong>{{ report.franchName }}</strong></p>
+
+  <h2>Franchise Seasons &amp; Games</h2>
+  <p>Seasons with {{ report.franchName }}: {{ report.franch_seasons }}</p>
+  <p>Games played with {{ report.franchName }}: {{ report.franch_games }}</p>
+
+  <h2>Positions Played for {{ report.franchName }}</h2>
+  {% if report.positions %}
+    <ul>
+      {% for pos in report.positions %}
+        <li>{{ pos }}</li>
+      {% endfor %}
+    </ul>
+  {% else %}
+    <p>No positions recorded for this franchise.</p>
+  {% endif %}
+
+  <h2>Total Career Seasons</h2>
+  <p>Total seasons in baseball: {{ report.total_seasons }}</p>
+
+  <h2>Awards &amp; Accomplishments</h2>
+  {% if report.accomplishments %}
+    <ul>
+      {% for item in report.accomplishments %}
+        <li>{{ item }}</li>
+      {% endfor %}
+    </ul>
+  {% else %}
+    <p>No awards or accomplishments recorded.</p>
+  {% endif %}
+  <h2>Hall of Fame Voting</h2>
+  {% if report.hall_of_fame_details %}
+    <ul>
+      {% for detail in report.hall_of_fame_details %}
+        <li>{{ detail.yearID }}: Votes: {{ detail.votes }}, Ballots: {{ detail.ballots }}, Inducted: {{ "Yes" if detail.inducted == "Y" else "No" }}</li>
+      {% endfor %}
+    </ul>
+  {% else %}
+    <p>No Hall of Fame voting records.</p>
+  {% endif %}
+
+  <p><a href="{{ url_for('home', franch_id=report.franchID) }}">Back to Home</a></p>
+</body>
+</html>

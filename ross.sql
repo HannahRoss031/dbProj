@@ -4,10 +4,13 @@ CREATE TABLE IF NOT EXISTS users (
     password VARCHAR(255) NOT NULL
 );
 
+INSERT INTO users (username, password)
+VALUES ('hannah', 'scrypt:32768:8:1$7Dl4gwCFlaSZcRnC$0b45ea22f658742fef820c2874469255eced22cc220f44abf4dd3d001389b45904154e208ab25327b2547d1087dac9807860d3fb91bf98dfbd2617df66c84aee');
+
 CREATE TABLE IF NOT EXISTS userFranchHist (
     userId INT NOT NULL,
     historyId INT AUTO_INCREMENT PRIMARY KEY,
-    franchId INT NOT NULL,
+    franchId VARCHAR(80) NOT NULL,
     selectTime DATETIME NOT NULL,
     FOREIGN KEY (userId) REFERENCES users(userId)
 );
