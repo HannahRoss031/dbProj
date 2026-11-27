@@ -1,14 +1,14 @@
 import sqlalchemy as sa
 from app import db
 
-# For retrieving all franchises from the database (HOME PAGE))
+# retrieves all franchises from the database 
 def get_all_franchises():
     rows = db.session.execute(
         sa.text("SELECT franchID, franchName FROM franchises ORDER BY franchName")
     ).mappings().all()
     return [dict(r) for r in rows]
 
-# for putting updated/chosen franchise info into UserHistTable (HOME PAGE)
+# inserts updated/chosen franchise info into UserHistTable
 def update_user_hist_table(user_id: int, franch_id: str):
     db.session.execute(
         sa.text("""
@@ -20,7 +20,8 @@ def update_user_hist_table(user_id: int, franch_id: str):
     db.session.commit()
     return True
 
-# picking a random person from a franchise (HOME PAGE)
+# chooses a random person from a franchise
+# (chances of picking any person from the franchise are equal)
 def pick_random_person(franch_id: str):
     row = db.session.execute(
         sa.text("""
@@ -45,6 +46,8 @@ def pick_random_person(franch_id: str):
     return dict(row) if row else None
 
 # Report for Players -------------
+
+# calculates the number of seasons/games played per playerid for a specific franchise
 def num_seasons_and_games(player_id: int, franch_id: str):
     row = db.session.execute(
         sa.text("""
@@ -71,6 +74,7 @@ POSITION_NAMES = {
     "SS": "Shortstop",
 }
 
+# lists the positions played by a player for a specific franchise
 def list_positions(player_id: str, franch_id: str):
     rows = db.session.execute(
         sa.text("""
@@ -83,9 +87,10 @@ def list_positions(player_id: str, franch_id: str):
         """),
         {"player_id": player_id, "franch_id": franch_id},
     ).mappings().all()
-    #return [row["position"] for row in rows]
+    # creates mapping from DB respone to the full names defined in POSITION_NAMES
     return [POSITION_NAMES.get(row["position"], row["position"]) for row in rows]
 
+# calculates the total number of seasons played by a player across all franchises
 def total_num_seasons(player_id: str):
     row = db.session.execute(
         sa.text("""
@@ -97,6 +102,7 @@ def total_num_seasons(player_id: str):
     ).mappings().first()
     return dict(row) if row else {"total_num_seasons": 0}
 
+# lists the accomplishments of a player, including awards and All-Star appearances
 def list_accomplishments(player_id: str):
     rows = db.session.execute(
         sa.text("""
@@ -127,6 +133,7 @@ def list_accomplishments(player_id: str):
     )
     return [label for _, label in sorted(accomplishments)]
 
+# retrieves the Hall of Fame details for a player
 def hall_of_fame(player_id: str):
     rows = db.session.execute(
         sa.text("""
@@ -139,6 +146,7 @@ def hall_of_fame(player_id: str):
     ).mappings().all()
     return [dict(r) for r in rows]
 
+# builds a comprehensive report for a player (franchise-specific+career-wide statistics)
 def build_player_report(player_id: str, franch_id: str):
     person = db.session.execute(
         sa.text("""
@@ -179,7 +187,8 @@ def build_player_report(player_id: str, franch_id: str):
     }
 
 # Report for Manager ----- 
-#The number of seasons and games managed by that manager for that franchise
+
+# the number of seasons and games managed by that manager for that franchise
 def manager_seasons_and_games(player_id: str, franch_id: str):
     row = db.session.execute(
         sa.text("""
@@ -196,7 +205,7 @@ def manager_seasons_and_games(player_id: str, franch_id: str):
     ).mappings().first()
     return dict(row) if row else {"num_seasons": 0, "num_games": 0}
 
-#The total number of seasons managed by that manager in baseball
+# the total number of seasons managed by that manager in baseball
 def total_manager_seasons(player_id: str):
     row = db.session.execute(
         sa.text("""
@@ -229,6 +238,7 @@ def post_season_series(player_id: str, franch_id: str):
     ).mappings().all()
     return [dict(r) for r in rows] if rows else []
 
+# generates a comprehensive report for a manager (franchise-specific+career-wide statistics)
 def manager_report(player_id: str, franch_id: str):
     person = db.session.execute(
         sa.text("""
@@ -269,7 +279,7 @@ def manager_report(player_id: str, franch_id: str):
         "nameLast": person["nameLast"],
     }
 
-# Cheat Button 
+# returns list of players who have been All-Stars for a specific franchise
 def cheat_players(franch_id: str):
     rows = db.session.execute(
         sa.text("""
@@ -285,7 +295,7 @@ def cheat_players(franch_id: str):
     ).mappings().all()
     return [dict(r) for r in rows] if rows else []
 
-# List Button 
+# generates 20 random players from a specific franchise
 def list_players(franch_id: str):
     rows = db.session.execute(
         sa.text("""
@@ -302,7 +312,7 @@ def list_players(franch_id: str):
     ).mappings().all()
     return [dict(r) for r in rows] if rows else []
 
-# Managers Button - NEVER played
+# returns list of managers who never played in a specific franchise
 def managers(franch_id: str):
     rows = db.session.execute(
         sa.text("""
@@ -327,6 +337,7 @@ def managers(franch_id: str):
     ).mappings().all()
     return [dict(r) for r in rows]
 
+# returns the last 5 franchise choices for a specific user
 def franchise_history(user_id: str):
     rows = db.session.execute(
         sa.text("""

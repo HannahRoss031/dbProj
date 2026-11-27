@@ -5,9 +5,9 @@ import sqlalchemy as sa
 from app import app, db
 from app.models import User
 from flask import jsonify
-from app.queries import get_all_franchises, pick_random_person, update_user_hist_table, build_player_report, manager_report, hall_of_fame, list_positions
+from app.queries import get_all_franchises, pick_random_person, update_user_hist_table
+from app.queries import build_player_report, manager_report, hall_of_fame, list_positions
 from app.queries import cheat_players, list_players, managers, franchise_history
-
 
 @app.route('/', methods=['GET', 'POST'])
 @app.route('/index', methods=['GET', 'POST'])
@@ -46,7 +46,6 @@ def index():
 
     return render_template("login.html", title="Sign In")
 
-
 @app.route('/home')
 @login_required
 def home():
@@ -55,6 +54,7 @@ def home():
     valid_franchise_ids = {franchise["franchID"] for franchise in franchises}
     if selected_franch_id not in valid_franchise_ids:
         selected_franch_id = None
+    # saves old franchise selection to be used when returning to the home page
     return render_template(
         'home.html',
         selected_franch_id=selected_franch_id,
@@ -89,7 +89,10 @@ def register():
             flash("That username is already taken. Try another.")
             return redirect(url_for("register"))
 
-        hashed_pw = generate_password_hash(password_input) # hash the password before storing it in the database
+        # hash the password before storing it in the database
+        hashed_pw = generate_password_hash(password_input)
+
+        # insert the new user into the database with the hashed password
         db.session.execute(
             sa.text(
                 "INSERT INTO users (username, password) "
@@ -110,7 +113,7 @@ def register():
 def api_franchises():
     return jsonify(get_all_franchises())
 
-# For picking a random person from a franchise (HOME PAGE)
+# For picking a random person from a franchise  
 @app.route("/api/random-person/<franch_id>")
 @login_required
 def api_random_person(franch_id):
@@ -119,7 +122,7 @@ def api_random_person(franch_id):
         return jsonify({"error": "No qualifying player or manager found."}), 404
     return jsonify(person)
 
-# For updating user history for a franchise (HOME PAGE)
+# For updating user history for a franchise 
 @app.route("/api/update-user-hist/<franch_id>", methods=["POST"])
 @login_required
 def api_update_user_hist(franch_id):
@@ -142,7 +145,7 @@ def api_positions(player_id, franch_id):
 @login_required
 def api_hall_of_fame(player_id):
     details = hall_of_fame(player_id)
-    is_inducted = any(row["inducted"] == "Y" for row in details)
+    is_inducted = any(row["inducted"] == "Y" for row in details) # additional check for Hall of Fame status
     return jsonify({"is_hall_of_fame": is_inducted, "details": details})
 
 @app.route("/player/<player_id>/<franch_id>")
@@ -151,6 +154,7 @@ def player_report(player_id, franch_id):
     report = build_player_report(player_id, franch_id)
     if not report:
         abort(404)
+    # render the player report template with the retrieved report and player information
     return render_template("playerReport.html", 
         report=report, 
         player={"nameFirst": report["nameFirst"], "nameLast": report["nameLast"]})
@@ -161,6 +165,7 @@ def manager_report_route(player_id, franch_id):
     report = manager_report(player_id, franch_id)
     if not report:
         abort(404)
+    # render the manager report template with the retrieved report and manager information
     return render_template("managerReport.html", 
         report=report, 
         manager={"nameFirst": report["nameFirst"], "nameLast": report["nameLast"]})
