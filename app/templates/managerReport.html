@@ -94,6 +94,7 @@
   <section class="card">
     <h2>Franchise Seasons &amp; Games</h2>
     <p>Seasons managed with {{ report.franchName }}: {{ report.franch_seasons }}</p>
+    <p>Games managed with {{ report.franchName }}: {{ report.franch_games }}</p>
   </section>
 
   <section class="card">
@@ -113,7 +114,7 @@
       <p>No post-season series appearances recorded for this franchise.</p>
     {% endif %}
   </section>
-
+  <!-- Back to Home link -->
   <p><a href="{{ url_for('home', franch_id=report.franchID) }}">Back to Home</a></p>
 </div>
 </body>

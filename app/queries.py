@@ -9,7 +9,7 @@ def get_all_franchises():
     return [dict(r) for r in rows]
 
 # inserts updated/chosen franchise info into UserHistTable
-def update_user_hist_table(user_id: int, franch_id: str):
+def update_user_hist_table(user_id: str, franch_id: str):
     db.session.execute(
         sa.text("""
             INSERT INTO userFranchHist (userId, franchID, selectTime)
@@ -25,40 +25,94 @@ def update_user_hist_table(user_id: int, franch_id: str):
 def pick_random_person(franch_id: str):
     row = db.session.execute(
         sa.text("""
-            SELECT pool.id, pool.role_hint, p.nameFirst, p.nameLast
-            FROM (
-                SELECT DISTINCT b.playerId AS id, 'player' AS role_hint
-                FROM batting AS b
-                JOIN teams AS t ON b.teamId = t.teamId AND b.yearID = t.yearID
+            WITH franchise_players AS (
+                SELECT b.playerId AS id FROM batting b
+                JOIN teams t ON b.teamId = t.teamId AND b.yearID = t.yearID
                 WHERE t.franchID = :franch_id AND b.b_G >= 1
                 UNION
-                SELECT DISTINCT m.playerID AS id, 'manager' AS role_hint
-                FROM managers AS m
-                JOIN teams AS t ON m.teamId = t.teamId AND m.yearID = t.yearID
+                SELECT p.playerId AS id FROM pitching p
+                JOIN teams t ON p.teamId = t.teamId AND p.yearID = t.yearID
+                WHERE t.franchID = :franch_id AND p.p_G >= 1
+                UNION
+                SELECT f.playerId AS id FROM fielding f
+                JOIN teams t ON f.teamId = t.teamId AND f.yearID = t.yearID
+                WHERE t.franchID = :franch_id AND f.f_G >= 1
+            ),
+            franchise_managers AS (
+                SELECT m.playerID AS id FROM managers m
+                JOIN teams t ON m.teamId = t.teamId AND m.yearID = t.yearID
                 WHERE t.franchID = :franch_id AND m.manager_G >= 1
-            ) AS pool
-            JOIN people AS p ON pool.id = p.playerId
+            ),
+            pool AS (
+                SELECT id FROM franchise_players
+                UNION
+                SELECT id FROM franchise_managers
+            )
+            SELECT 
+                pool.id,
+                pe.nameFirst,
+                pe.nameLast,
+                CASE 
+                    WHEN fp.id IS NOT NULL THEN 'player'
+                    ELSE 'manager'
+                END AS role_hint
+            FROM pool
+            JOIN people AS pe ON pool.id = pe.playerId
+            LEFT JOIN franchise_players AS fp ON pool.id = fp.id
             ORDER BY RAND()
             LIMIT 1
         """),
         {"franch_id": franch_id},
     ).mappings().first()
+    # those who are player-managers will be classified as 'player'
     return dict(row) if row else None
 
 # Report for Players -------------
 
 # calculates the number of seasons/games played per playerid for a specific franchise
-def num_seasons_and_games(player_id: int, franch_id: str):
+def num_seasons_and_games(player_id: str, franch_id: str):
     row = db.session.execute(
         sa.text("""
-            SELECT COUNT(DISTINCT b.yearID) AS num_seasons, SUM(b.b_G) AS num_games
-            FROM batting AS b
-            JOIN teams AS t ON b.teamId = t.teamId AND b.yearID = t.yearID
-            WHERE b.playerId = :player_id AND t.franchID = :franch_id
+            SELECT
+                COUNT(DISTINCT appearances.yearID) AS num_seasons,
+                SUM(appearances.games) AS num_games
+            FROM (
+                SELECT combined.yearID, combined.teamID, MAX(combined.games) AS games
+                FROM (
+                    SELECT b.yearID, b.teamID, SUM(b.b_G) AS games
+                    FROM batting AS b
+                    JOIN teams AS t ON b.teamId = t.teamId AND b.yearID = t.yearID
+                    WHERE b.playerId = :player_id AND t.franchID = :franch_id
+                    GROUP BY b.yearID, b.teamID
+
+                    UNION ALL
+
+                    SELECT p.yearID, p.teamID, SUM(p.p_G) AS games
+                    FROM pitching AS p
+                    JOIN teams AS t ON p.teamId = t.teamId AND p.yearID = t.yearID
+                    WHERE p.playerId = :player_id AND t.franchID = :franch_id
+                    GROUP BY p.yearID, p.teamID
+
+                    UNION ALL
+
+                    SELECT f.yearID, f.teamID, SUM(f.f_G) AS games
+                    FROM fielding AS f
+                    JOIN teams AS t ON f.teamId = t.teamId AND f.yearID = t.yearID
+                    WHERE f.playerId = :player_id AND t.franchID = :franch_id
+                    GROUP BY f.yearID, f.teamID
+                ) AS combined
+                GROUP BY combined.yearID, combined.teamID
+            ) AS appearances
         """),
         {"player_id": player_id, "franch_id": franch_id},
     ).mappings().first()
-    return dict(row) if row else None
+    if not row:
+        return None
+
+    result = dict(row)
+    if result["num_seasons"] == 0:
+        result["num_games"] = 0
+    return result
 
 # Dictionary to map the short position codes to their full names
 POSITION_NAMES = {
@@ -94,9 +148,14 @@ def list_positions(player_id: str, franch_id: str):
 def total_num_seasons(player_id: str):
     row = db.session.execute(
         sa.text("""
-            SELECT COUNT(DISTINCT b.yearID) AS total_num_seasons
-            FROM batting AS b
-            WHERE b.playerId = :player_id
+            SELECT COUNT(DISTINCT appearances.yearID) AS total_num_seasons
+            FROM (
+                SELECT yearID FROM batting WHERE playerId = :player_id
+                UNION
+                SELECT yearID FROM pitching WHERE playerId = :player_id
+                UNION
+                SELECT yearID FROM fielding WHERE playerId = :player_id
+            ) AS appearances
         """),
         {"player_id": player_id},
     ).mappings().first()
@@ -276,7 +335,6 @@ def manager_report(player_id: str, franch_id: str):
         "franchName": franchise["franchName"] if franchise else franch_id,
         "nameFirst": person["nameFirst"],
         "nameLast": person["nameLast"],
-        "nameLast": person["nameLast"],
     }
 
 # returns list of players who have been All-Stars for a specific franchise
@@ -290,6 +348,7 @@ def cheat_players(franch_id: str):
             JOIN teams AS t
                 ON a.teamID = t.teamID AND a.yearID = t.yearID
             WHERE t.franchID = :franch_id
+            ORDER BY p.nameLast, p.nameFirst
         """),
         {"franch_id": franch_id},
     ).mappings().all()
@@ -301,10 +360,26 @@ def list_players(franch_id: str):
         sa.text("""
             SELECT DISTINCT p.playerId, p.nameFirst, p.nameLast
             FROM people AS p
-            JOIN batting AS b ON p.playerId = b.playerId
-            JOIN teams AS t
-                ON b.teamID = t.teamID AND b.yearID = t.yearID
-            WHERE t.franchID = :franch_id
+            JOIN (
+                SELECT b.playerId
+                FROM batting AS b
+                JOIN teams AS t ON b.teamID = t.teamID AND b.yearID = t.yearID
+                WHERE t.franchID = :franch_id AND b.b_G >= 1
+
+                UNION
+
+                SELECT pi.playerId
+                FROM pitching AS pi
+                JOIN teams AS t ON pi.teamID = t.teamID AND pi.yearID = t.yearID
+                WHERE t.franchID = :franch_id AND pi.p_G >= 1
+
+                UNION
+
+                SELECT f.playerId
+                FROM fielding AS f
+                JOIN teams AS t ON f.teamID = t.teamID AND f.yearID = t.yearID
+                WHERE t.franchID = :franch_id AND f.f_G >= 1
+            ) AS franchise_players ON p.playerId = franchise_players.playerId
             ORDER BY RAND()
             LIMIT 20
         """),
@@ -321,7 +396,6 @@ def managers(franch_id: str):
             JOIN teams AS t ON m.teamID = t.teamID AND m.yearID = t.yearID
             JOIN people AS p ON m.playerID = p.playerID
             WHERE t.franchID = :franch_id
-              AND (m.plyrMgr != 'Y' OR m.plyrMgr IS NULL)
               AND NOT EXISTS (
                   SELECT 1 FROM batting AS b WHERE b.playerID = m.playerID
               )
@@ -341,10 +415,11 @@ def managers(franch_id: str):
 def franchise_history(user_id: str):
     rows = db.session.execute(
         sa.text("""
-            SELECT franchID
-            FROM userFranchHist AS uh
+            SELECT uh.franchID, f.franchName
+            FROM userFranchHist uh JOIN franchises f ON f.franchID = uh.franchID
             WHERE uh.userId = :user_id
-            ORDER BY uh.selectTime DESC, uh.historyId DESC
+            GROUP BY uh.franchID, f.franchName
+            ORDER BY MAX(uh.selectTime) DESC, MAX(uh.historyId) DESC
             LIMIT 5
         """),
         {"user_id": user_id},

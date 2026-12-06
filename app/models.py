@@ -1,7 +1,7 @@
 import sqlalchemy as sa
 from app import db
 from flask_login import UserMixin
-from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column
+from sqlalchemy.orm import Mapped
 from typing import Optional
 from datetime import datetime
 
@@ -22,13 +22,15 @@ class User(UserMixin, db.Model):
     def __repr__(self):
         return '<User {}>'.format(self.username)
 
-class UserHistory(db.Model):
-    __tablename__ = 'user_history' # explicit tablename
+class UserFranchHist(db.Model):
+    """One row per franchise selection made by a user."""
+    __tablename__ = 'userFranchHist'
 
     historyId: Mapped[int] = sa.Column(primary_key=True)
-    userId: Mapped[int] = sa.Column(sa.ForeignKey('users.userId'))
-    action: Mapped[str] = sa.Column(sa.String(256))
-    timestamp: Mapped[datetime] = sa.Column(sa.DateTime, default=datetime.utcnow)
+    userId: Mapped[int] = sa.Column(sa.ForeignKey('users.userId'), nullable=False)
+    franchId: Mapped[str] = sa.Column(sa.String(80), nullable=False)
+    selectTime: Mapped[datetime] = sa.Column(sa.DateTime, nullable=False,
+                                             default=datetime.now)
 
     def __repr__(self):
-        return '<UserHistory {}>'.format(self.action)
+        return '<UserHistory {}>'.format(self.userId, self.franchId)

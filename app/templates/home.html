@@ -151,7 +151,7 @@
         <button type="button" id="managers-btn">List Managers</button>
         <button type="button" id="franchise-history-btn">Franchise History</button>
     </div>
-
+    <!-- Results section, renders for each action required-->
     <div class="results">
         <div id="random-person-wrap" class="card" style="display: none;">
             <h2>Random person</h2>
@@ -180,8 +180,6 @@
     </div>
 
 </div>
-
-    <!-- ===== Scripts below are unchanged from your original ===== -->
     <script>
     async function loadFranchises(selectedFranchID = "") {
         const res = await fetch("{{ url_for('api_franchises') }}"); 
@@ -201,6 +199,7 @@
         if (selectedFranchID) {
             select.value = selectedFranchID;
         }
+        // saves the franchise history based on drop down
         select.onchange = async () => {
             if (!select.value) return;
             const historyUrl = "{{ url_for('api_update_user_hist', franch_id='FRANCH_ID') }}"
@@ -229,6 +228,9 @@
             return;
         }
         const res = await fetch("{{ url_for('api_random_person', franch_id='FRANCH_ID') }}".replace("FRANCH_ID", franchID));
+        
+        if (!res.ok) return alert("Failed to fetch random person.");
+
         const person = await res.json();
 
         currentPerson = person;
@@ -327,7 +329,7 @@
             const reportUrl = reportTemplate
                 .replace("PLAYER_ID", encodeURIComponent(m.id))
                 .replace("FRANCH_ID", encodeURIComponent(franchID));
-            li.innerHTML = `<a href="${reportUrl}">${m.nameFirst} ${m.nameLast}</a> (ID: ${m.playerId}, Role: manager)`;
+            li.innerHTML = `<a href="${reportUrl}">${m.nameFirst} ${m.nameLast}</a> (ID: ${m.id}, Role: manager)`;
             list.appendChild(li);
         }
         document.getElementById("managers-wrap").style.display = "block";
@@ -355,7 +357,7 @@
             const li = document.createElement("li");
             const a = document.createElement("a");
             a.href = "#";
-            a.textContent = h.franchID;
+            a.textContent = `${h.franchName} (${h.franchID})`;
 
             a.addEventListener("click", async (e) => {
                 e.preventDefault();
