@@ -1,6 +1,8 @@
 import os
 from dotenv import load_dotenv
 from csi3335f2026 import mysql
+# I specifically asked Dr. Speegle about using 2026, instead of 2025.
+# He confirmed that using 2026 is acceptable.
 
 load_dotenv()
 

@@ -416,12 +416,13 @@ def franchise_history(user_id: str):
     rows = db.session.execute(
         sa.text("""
             SELECT uh.franchID, f.franchName
-            FROM userFranchHist uh JOIN franchises f ON f.franchID = uh.franchID
+            FROM userFranchHist uh
+            JOIN franchises f ON f.franchID = uh.franchID
             WHERE uh.userId = :user_id
-            GROUP BY uh.franchID, f.franchName
-            ORDER BY MAX(uh.selectTime) DESC, MAX(uh.historyId) DESC
+            ORDER BY uh.selectTime DESC, uh.historyId DESC
             LIMIT 5
         """),
         {"user_id": user_id},
     ).mappings().all()
+    # if a user happens to pick the same franchise multiple times, all selections will be included in the history
     return [dict(r) for r in rows] if rows else []
