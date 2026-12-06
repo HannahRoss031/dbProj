@@ -220,31 +220,46 @@
     </script>
 
     <script>
-    let currentPerson = null; 
-    document.getElementById("pick-random-person-btn").addEventListener("click", async () => {
-        const franchID = document.getElementById("franchise-select").value;
-        if (!franchID) {
-            alert("Please load and select a franchise first.");
-            return;
+        let currentPerson = null;
+
+        // Saves the currently selected franchise to the user's history in the database
+        async function recordSelection(franchID) {
+            const url = "{{ url_for('api_update_user_hist', franch_id='FRANCH_ID') }}"
+                .replace("FRANCH_ID", encodeURIComponent(franchID));
+            const response = await fetch(url, { method: "POST" });
+            if (!response.ok) {
+                alert("Could not save this franchise selection.");
+            }
         }
-        const res = await fetch("{{ url_for('api_random_person', franch_id='FRANCH_ID') }}".replace("FRANCH_ID", franchID));
-        
-        if (!res.ok) return alert("Failed to fetch random person.");
 
-        const person = await res.json();
+        document.getElementById("pick-random-person-btn").addEventListener("click", async () => {
+            const franchID = document.getElementById("franchise-select").value;
+            if (!franchID) {
+                alert("Please load and select a franchise first.");
+                return;
+            }
 
-        currentPerson = person;
-        const info = document.getElementById("random-person-info");
-        const reportTemplate = person.role_hint === "manager"
-            ? "{{ url_for('manager_report_route', player_id='PLAYER_ID', franch_id='FRANCH_ID') }}"
-            : "{{ url_for('player_report', player_id='PLAYER_ID', franch_id='FRANCH_ID') }}";
-        const reportUrl = reportTemplate
-        .replace("PLAYER_ID", encodeURIComponent(person.id))
-        .replace("FRANCH_ID", encodeURIComponent(franchID));
+            // remember this franchise for the user's history, even if the dropdown was never changed
+            await recordSelection(franchID);
 
-    info.innerHTML = `<a href="${reportUrl}">${person.nameFirst} ${person.nameLast}</a> (ID: ${person.id}, Role: ${person.role_hint})`;
-    document.getElementById("random-person-wrap").style.display = "block";
-    });
+            const res = await fetch("{{ url_for('api_random_person', franch_id='FRANCH_ID') }}".replace("FRANCH_ID", franchID));
+
+            if (!res.ok) return alert("Failed to fetch random person.");
+
+            const person = await res.json();
+
+            currentPerson = person;
+            const info = document.getElementById("random-person-info");
+            const reportTemplate = person.role_hint === "manager"
+                ? "{{ url_for('manager_report_route', player_id='PLAYER_ID', franch_id='FRANCH_ID') }}"
+                : "{{ url_for('player_report', player_id='PLAYER_ID', franch_id='FRANCH_ID') }}";
+            const reportUrl = reportTemplate
+                .replace("PLAYER_ID", encodeURIComponent(person.id))
+                .replace("FRANCH_ID", encodeURIComponent(franchID));
+
+            info.innerHTML = `<a href="${reportUrl}">${person.nameFirst} ${person.nameLast}</a> (ID: ${person.id}, Role: ${person.role_hint})`;
+            document.getElementById("random-person-wrap").style.display = "block";
+        });
     </script>
 
     <script>
@@ -301,7 +316,7 @@
                 .replace("FRANCH_ID", encodeURIComponent(franchID));
             li.innerHTML = `<a href="${reportUrl}">${p.nameFirst} ${p.nameLast}</a> (ID: ${p.playerId}, Role: player)`
             list.appendChild(li);
-        }
+        } // creates list items for each player
         document.getElementById("list-players-wrap").style.display = "block";
     });
     </script>
@@ -312,7 +327,7 @@
         if (!franchID) {
             alert("Please load and select a franchise first.");
             return;
-        }
+        } // waits for a franchise to be selected
         const res = await fetch("{{ url_for('api_managers', franch_id='FRANCH_ID') }}".replace("FRANCH_ID", franchID));
         const managers = await res.json();
 
@@ -320,7 +335,7 @@
             alert("No managers found for this franchise.");
             return;
         }
-
+        // clears the previous list of managers
         const list = document.getElementById("managers-list");
         list.innerHTML = "";
         for (const m of managers.managers) {
@@ -331,7 +346,7 @@
                 .replace("FRANCH_ID", encodeURIComponent(franchID));
             li.innerHTML = `<a href="${reportUrl}">${m.nameFirst} ${m.nameLast}</a> (ID: ${m.id}, Role: manager)`;
             list.appendChild(li);
-        }
+        } // appends each manager to the list
         document.getElementById("managers-wrap").style.display = "block";
     });
     </script>
@@ -352,7 +367,7 @@
         const randomPlayerUrl = "{{ url_for('api_random_person', franch_id='FRANCH_ID') }}";
         const playerReportUrl = "{{ url_for('player_report', player_id='PLAYER_ID', franch_id='FRANCH_ID') }}";
         const managerReportUrl = "{{ url_for('manager_report_route', player_id='PLAYER_ID', franch_id='FRANCH_ID') }}";
-
+        // generates URLs for random player, player report, and manager report
         for (const h of history.history) {
             const li = document.createElement("li");
             const a = document.createElement("a");

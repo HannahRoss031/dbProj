@@ -347,7 +347,7 @@ def cheat_players(franch_id: str):
                 ON a.playerID = p.playerId
             JOIN teams AS t
                 ON a.teamID = t.teamID AND a.yearID = t.yearID
-            WHERE t.franchID = :franch_id
+            WHERE t.franchID = :franch_id AND a.GP >= 1
             ORDER BY p.nameLast, p.nameFirst
         """),
         {"franch_id": franch_id},
