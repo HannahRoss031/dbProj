@@ -67,6 +67,39 @@ def pick_random_person(franch_id: str):
     # those who are player-managers will be classified as 'player'
     return dict(row) if row else None
 
+# chooses a random player who appeared for a franchise (for the franchise history link)
+def pick_random_player(franch_id: str):
+    row = db.session.execute(
+        sa.text("""
+            SELECT players.id, pe.nameFirst, pe.nameLast
+            FROM (
+                SELECT b.playerId AS id
+                FROM batting AS b
+                JOIN teams AS t ON b.teamId = t.teamId AND b.yearID = t.yearID
+                WHERE t.franchID = :franch_id AND b.b_G >= 1
+
+                UNION
+
+                SELECT p.playerId AS id
+                FROM pitching AS p
+                JOIN teams AS t ON p.teamId = t.teamId AND p.yearID = t.yearID
+                WHERE t.franchID = :franch_id AND p.p_G >= 1
+
+                UNION
+
+                SELECT f.playerId AS id
+                FROM fielding AS f
+                JOIN teams AS t ON f.teamId = t.teamId AND f.yearID = t.yearID
+                WHERE t.franchID = :franch_id AND f.f_G >= 1
+            ) AS players
+            JOIN people AS pe ON players.id = pe.playerId
+            ORDER BY RAND()
+            LIMIT 1
+        """),
+        {"franch_id": franch_id},
+    ).mappings().first()
+    return dict(row) if row else None
+
 # Report for Players -------------
 
 # calculates the number of seasons/games played per playerid for a specific franchise

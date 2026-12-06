@@ -364,10 +364,9 @@
         const list = document.getElementById("franchise-history-list");
         list.innerHTML = "";
 
-        const randomPlayerUrl = "{{ url_for('api_random_person', franch_id='FRANCH_ID') }}";
+        const randomPlayerUrl = "{{ url_for('api_random_player', franch_id='FRANCH_ID') }}";
         const playerReportUrl = "{{ url_for('player_report', player_id='PLAYER_ID', franch_id='FRANCH_ID') }}";
-        const managerReportUrl = "{{ url_for('manager_report_route', player_id='PLAYER_ID', franch_id='FRANCH_ID') }}";
-        // generates URLs for random player, player report, and manager report
+        // generates URLs for a random player and that player's report
         for (const h of history.history) {
             const li = document.createElement("li");
             const a = document.createElement("a");
@@ -393,8 +392,7 @@
                 const data = await pRes.json();
                 if (!pRes.ok || !data.id) return alert(data.error || "No player found.");
 
-                const reportUrl = data.role_hint === "manager" ? managerReportUrl : playerReportUrl;
-                window.location.href = reportUrl
+                window.location.href = playerReportUrl
                     .replace("PLAYER_ID", encodeURIComponent(data.id))
                     .replace("FRANCH_ID", encodeURIComponent(franchId));
             });

@@ -5,7 +5,7 @@ import sqlalchemy as sa
 from app import app, db
 from app.models import User
 from flask import jsonify
-from app.queries import get_all_franchises, pick_random_person, update_user_hist_table
+from app.queries import get_all_franchises, pick_random_person, pick_random_player, update_user_hist_table
 from app.queries import build_player_report, manager_report, hall_of_fame, list_positions
 from app.queries import cheat_players, list_players, managers, franchise_history
 
@@ -123,6 +123,15 @@ def api_random_person(franch_id):
     if not person:
         return jsonify({"error": "No qualifying player or manager found."}), 404
     return jsonify(person)
+
+# For picking a random player from a franchise (used by franchise history)
+@app.route("/api/random-player/<franch_id>")
+@login_required
+def api_random_player(franch_id):
+    player = pick_random_player(franch_id)
+    if not player:
+        return jsonify({"error": "No qualifying player found."}), 404
+    return jsonify(player)
 
 # For updating user history for a franchise 
 @app.route("/api/update-user-hist/<franch_id>", methods=["POST"])
