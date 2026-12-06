@@ -7,8 +7,9 @@ CREATE TABLE IF NOT EXISTS users (
     password VARCHAR(255) NOT NULL
 );
 
+-- original user : hannah / grader123
 INSERT INTO users (username, password)
-SELECT 'hannah', 'scrypt:32768:8:1$7Dl4gwCFlaSZcRnC$0b45ea22f658742fef820c2874469255eced22cc220f44abf4dd3d001389b45904154e208ab25327b2547d1087dac9807860d3fb91bf98dfbd2617df66c84aee'
+SELECT 'hannah', 'scrypt:32768:8:1$FMywQsFGelylTRst$86da77b1268ab1b1124e8124e8c2a7d8819aa17418cebfa7f1f20ce9bc24ac78238b09fab26f3e54434205f7ec2e4b7cb16333e6582821646765f7a7a4216fcf'
 WHERE NOT EXISTS (SELECT 1 FROM users WHERE username = 'hannah');
 
 -- Creation of the userFranchHist table 
