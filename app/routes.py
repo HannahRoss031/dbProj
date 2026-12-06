@@ -12,6 +12,7 @@ from app.queries import cheat_players, list_players, managers, franchise_history
 @app.route('/', methods=['GET', 'POST'])
 @app.route('/index', methods=['GET', 'POST'])
 def index():
+    # redirects authenticated users to the home page
     if current_user.is_authenticated:
         return redirect(url_for('home'))
 
@@ -28,6 +29,7 @@ def index():
             {"username": username_input},
         ).mappings().first()
 
+        # checks if the retrieved row is valid and if the password matches the hashed one in the DB
         if (
             row is None
             or not row["password"]
@@ -169,6 +171,8 @@ def manager_report_route(player_id, franch_id):
     return render_template("managerReport.html", 
         report=report, 
         manager={"nameFirst": report["nameFirst"], "nameLast": report["nameLast"]})
+
+# API routes for the various required buttons 
 
 @app.route("/api/cheat-players/<franch_id>")
 @login_required
